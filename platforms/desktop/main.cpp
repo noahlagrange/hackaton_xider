@@ -80,6 +80,7 @@
 #include "AppContext.hpp"
 #include "Application.hpp"
 #include "Frame.hpp"
+#include "RoomCameraEngine.hpp"
 #include "ScriptingTour.hpp"
 #include "scripting/Scripting.hpp"
 
@@ -323,14 +324,14 @@ namespace
 
 		utility::DefaultSystemIO systemIo;
 		auto resources = std::make_shared<utility::RessourceProvider>(systemIo);
-		auto engine	   = std::make_unique<evan::Engine>(
+		auto engine	   = std::make_unique<app::desktop::RoomCameraEngine>(
 			   resources, makePlatform(services.settings),
 			   makeRenderSettings(services.settings));
 
 		// The engine settings the script proposed in configure(). guillaume
 		// owns the engine from the next statement on; the pointer stays
 		// valid as long as the application.
-		evan::Engine *evanEngine = engine.get();
+		app::desktop::RoomCameraEngine *evanEngine = engine.get();
 		evanEngine->setTargetFps(
 			static_cast<float>(services.settings.targetFps));
 		evanEngine->setShouldCaptureViewportInput(
@@ -367,6 +368,19 @@ namespace
 				reportScriptError("on_update", updated.error);
 			}
 			app::presentStatus(context);
+
+			// Inside the room, the host moves the camera with its own keys,
+			// and I asks the scene for its panel.
+			evanEngine->setRoomControls(context.roomControls);
+			if (evanEngine->takePanelRequest()) {
+				context.panelRequested = true;
+			}
+
+			// The scene that needs the camera (RoomInsideScene) gets it
+			// before the frame is drawn.
+			if (context.onFrame) {
+				context.onFrame(evanEngine->getView());
+			}
 
 			// One guillaume frame: events, layout, render, present.
 			application.routine();

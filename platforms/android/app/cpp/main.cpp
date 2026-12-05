@@ -335,8 +335,11 @@ namespace
 		// matching features in AndroidManifest.xml.
 
 		// The scenes are listed in src/Application.hpp.
-		app::Application application(
-			resources, std::make_unique<evan::Engine>(resources, platform));
+		auto engine = std::make_unique<evan::Engine>(resources, platform);
+		// guillaume owns the engine from the next statement on; the pointer
+		// stays valid as long as the application.
+		evan::Engine *evanEngine = engine.get();
+		app::Application application(resources, std::move(engine));
 
 		if (scripted) {
 			// A script whose start hook failed gets no other call.
@@ -381,6 +384,12 @@ namespace
 				app::writeDefaultStatus(services.frame);
 			}
 			app::presentStatus(context);
+
+			// The scene that needs the camera (RoomInsideScene) gets it
+			// before the frame is drawn.
+			if (context.onFrame) {
+				context.onFrame(evanEngine->getView());
+			}
 
 			// One guillaume frame: events, layout, render, present.
 			application.routine();

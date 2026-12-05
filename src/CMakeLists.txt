@@ -14,7 +14,11 @@
 add_library(${APP_NAME}_core STATIC
     AppContext.cpp
     Frame.cpp
+    room/Blocks.cpp
+    room/WallItems.cpp
     room/RoomModel.cpp
+    scenes/RoomInsideScene.cpp
+    scenes/RoomWidgets.cpp
     scenes/RoomScenes.cpp
     scenes/HomeScene.cpp
     scenes/gallery/Page.cpp

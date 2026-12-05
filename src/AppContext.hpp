@@ -24,7 +24,13 @@
 
 #include <functional>
 #include <string>
+#include <vector>
 
+#include <utility/graphic/view.hpp>
+
+#include "room/Blocks.hpp"
+#include "room/Layout.hpp"
+#include "room/WallItems.hpp"
 #include "room/RoomModel.hpp"
 #include "scripting/Services.hpp"
 
@@ -58,8 +64,47 @@ namespace app
 		/// The room chosen in RoomSetupScene and shown by RoomScene.
 		room::Dimensions room;
 
+		/// The blocks placed in the room by RoomInsideScene. Emptied when
+		/// the room gets other dimensions.
+		std::vector<room::Block> blocks;
+
+		/// The doors, windows and shelves placed on the walls by
+		/// RoomInsideScene. Emptied when the room gets other dimensions.
+		std::vector<room::WallItem> wallItems;
+
+		/// The color of the walls, 0 to room::kWallColorCount - 1 (see
+		/// room::wallColorName()).
+		int wallColor = 0;
+
+		/// True while RoomInsideScene is active: the desktop host then moves
+		/// the camera with the room keys (A/E turn, Space/Shift go up and
+		/// down, I calls the panel).
+		bool roomControls = false;
+
+		/// Set by the host when the viewer asks for the panel (I key);
+		/// RoomInsideScene puts it in front of the view and clears this.
+		bool panelRequested = false;
+
 		/// The view direction of RoomScene, 0 to room::kViewCount - 1.
 		int roomView = 0;
+
+		/**
+		 * @brief What is placed in the room, without cursor.
+		 * @return The blocks, the wall items and the wall color.
+		 */
+		room::Layout placed(void) const
+		{
+			room::Layout layout;
+			layout.blocks	 = blocks;
+			layout.wallItems = wallItems;
+			layout.wallColor = wallColor;
+			return layout;
+		}
+
+		/// Set by the active scene when it needs the camera: the host calls
+		/// it once per frame, before the guillaume frame, with the engine's
+		/// view. Empty when no scene needs it.
+		std::function<void(const utility::graphic::ViewF &)> onFrame;
 	};
 
 	/**

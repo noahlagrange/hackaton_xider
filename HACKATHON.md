@@ -78,13 +78,26 @@ preset `siblings` : il compilerait contre les dossiers voisins
 
 1. `RoomSetupScene` : largeur, longueur, hauteur par pas de 25 cm ou 1 m,
    prévisualisation 3D mise à jour à chaque clic.
-2. « Créer la salle » → `RoomScene` : la salle en grand, quadrillage 25 x 25 cm,
-   bouton « Tourner la vue » (4 vues), retour au formulaire.
+2. « Créer la salle » → `RoomInsideScene` : on est dans la salle (taille
+   réelle) et on range des blocs (25 cm à 1 m) posés sur le quadrillage et
+   empilables, des meubles, des cloisons et des colonnes (du sol au
+   plafond). La 2ᵉ ligne d'icônes pose des portes, fenêtres et étagères sur
+   les murs (flèches : le long du mur et en hauteur ; ⇄ : mur suivant).
+   Clavier (desktop, AZERTY) : Z/Q/S/D marcher, A/E tourner, Espace/Maj
+   monter/descendre, clic droit maintenu pour regarder, I ramène le panneau
+   devant la vue.
+3. `RoomScene` : vue d'ensemble avec les blocs, « Tourner la vue » (4 vues).
 
 | Fichier | Rôle |
 | --- | --- |
 | `src/room/RoomModel.*` | génère l'OBJ (sol + murs découpés en carreaux de 25 cm) dans `build/bin/generated/` |
-| `src/scenes/RoomScenes.*` | les deux scènes |
+| `src/room/Blocks.*` | objets (cube, chaise, canapé, pot de fleur, cloison, colonne) : placement sur le quadrillage, rotation, empilement, volume |
+| `src/room/WallItems.*` | portes, fenêtres, étagères sur les murs : position, chevauchement |
+| `src/room/Layout.hpp` | tout ce qui est posé (objets, éléments muraux, curseurs, couleur) → modèle 3D |
+| `src/scenes/RoomScenes.*` | formulaire et vue d'ensemble |
+| `src/scenes/RoomInsideScene.*` | dans la salle : panneau pour poser et empiler des blocs |
+| `platforms/desktop/RoomCameraEngine.*` | caméra de la salle (touches ci-dessus), côté hôte desktop |
+| `src/scenes/RoomWidgets.*` | fonctions communes pour créer page, ligne, texte, bouton |
 | `assets/textures/room_grid.png` | texture du quadrillage, générée par `tools/make_room_grid_texture.py` |
 | `tests/RoomModelTest.cpp` | test `room.model` (sans fenêtre) |
 
@@ -103,6 +116,7 @@ L'ancienne démo reste accessible par le bouton « Exemple getting-started ».
 
 Débutant en C++ ? Commencer par le
 [tutoriel guillaume](docs/tutoriel-guillaume.md) (views, boutons, mesh).
+Pour la scène « dans la salle » : [docs/guide-scene-interieur.md](docs/guide-scene-interieur.md).
 
 Exemples de widgets : `GETTING_STARTED_PAGE=1..11 ./build/bin/getting_started`
 (galerie dans `src/scenes/gallery/`).

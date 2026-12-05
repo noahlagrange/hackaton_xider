@@ -25,6 +25,7 @@
 #include <guillaume/application.hpp>
 
 #include "scenes/HomeScene.hpp"
+#include "scenes/RoomInsideScene.hpp"
 #include "scenes/RoomScenes.hpp"
 #include "scenes/gallery/GalleryPages.hpp"
 
@@ -43,7 +44,7 @@ namespace app
 	 * exists on every platform.
 	 */
 	using Application = guillaume::Application<
-		scenes::RoomSetupScene, scenes::RoomScene, scenes::HomeScene, scenes::gallery::ButtonsPage,
+		scenes::RoomSetupScene, scenes::RoomScene, scenes::RoomInsideScene, scenes::HomeScene, scenes::gallery::ButtonsPage,
 		scenes::gallery::SelectionPage, scenes::gallery::TextPage,
 		scenes::gallery::ContainersPage, scenes::gallery::ListsPage,
 		scenes::gallery::FeedbackPage, scenes::gallery::NavigationPage,

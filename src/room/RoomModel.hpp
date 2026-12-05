@@ -24,6 +24,7 @@
 
 #include <cstddef>
 #include <string>
+#include <vector>
 
 /**
  * @file
@@ -59,8 +60,15 @@ namespace app::room
 	/// Number of view directions: the model turns by 90° per view.
 	inline constexpr int kViewCount = 4;
 
+	/// Number of wall colors (see wallColorName()).
+	inline constexpr int kWallColorCount = 6;
+
 	/// The grid texture, relative to the asset directory.
 	inline constexpr const char *kTexturePath = "textures/room_grid.png";
+
+	/// The view of RoomInsideScene: no rotation and all four walls, to
+	/// stand inside the room.
+	inline constexpr int kInsideView = -1;
 
 	/**
 	 * @brief The inside dimensions of a room, in centimetres.
@@ -81,7 +89,12 @@ namespace app::room
 		std::size_t floorCells = 0;	   ///< Grid cells on the floor
 		std::size_t wallCells  = 0;	   ///< Grid cells on the walls drawn
 		std::size_t wallsDrawn = 0;	   ///< Walls kept by the cut-away (0-4)
+		std::size_t blockCells = 0;	   ///< Cells or quads of the objects
+									   ///< and cursor
+		std::size_t wallItemQuads = 0;	  ///< Quads of the doors, windows
+										  ///< and shelves
 	};
+
 
 	/**
 	 * @brief Keep each dimension within its limits.
@@ -122,7 +135,8 @@ namespace app::room
 	/**
 	 * @brief Build the OBJ text of a room.
 	 * @param dimensions The room.
-	 * @param view The view direction, 0 to kViewCount - 1 (wrapped).
+	 * @param view The view direction, 0 to kViewCount - 1 (wrapped), or
+	 * kInsideView for the four walls without rotation.
 	 * @param stats Filled with what the model contains, when not null.
 	 * @return The OBJ file content.
 	 */
@@ -133,13 +147,29 @@ namespace app::room
 	 * @brief Write the model of a room under generated/, in the working
 	 * directory (the asset directory on desktop).
 	 *
-	 * The file name holds the dimensions and the view, so a model already
-	 * written is reused: the resource provider caches models by path.
+	 * The file name holds the dimensions, the view and a hash of the
+	 * content, so a model already written is reused and a changed model
+	 * always gets a new name: the resource provider caches models by path.
 	 * @param dimensions The room.
-	 * @param view The view direction.
+	 * @param view The view direction, or kInsideView.
 	 * @return The path to give to the Mesh widget, or an empty string when
-	 * the file could not be written.
+	 * the file could not be written. room/Layout.hpp has the version with
+	 * objects, wall items and wall color.
 	 */
 	std::string writeModel(const Dimensions &dimensions, int view);
+
+	/**
+	 * @brief The name of a wall color, for people.
+	 * @param wallColor 0 to kWallColorCount - 1 (wrapped).
+	 * @return "Crème", "Blanc", "Gris", "Bleu", "Vert" or "Rose".
+	 */
+	const char *wallColorName(int wallColor);
+
+	/**
+	 * @brief The main shade of a wall color, to show it on a button.
+	 * @param wallColor 0 to kWallColorCount - 1 (wrapped).
+	 * @param red, green, blue Set to the color, 0 to 255.
+	 */
+	void wallColorShade(int wallColor, int &red, int &green, int &blue);
 
 }	 // namespace app::room

@@ -79,11 +79,21 @@ namespace app::scenes
 							 std::size_t index);
 
 		/**
+		 * @brief Build the row of wall colors: one swatch button per color.
+		 * @param parent The column of the form.
+		 * @return The row.
+		 */
+		std::shared_ptr<guillaume::entities::View>
+			makeWallColorRow(const std::shared_ptr<guillaume::entities::View>
+								 &parent);
+
+		/**
 		 * @brief Show the current dimensions and regenerate the preview.
 		 */
 		void refresh(void);
 
 		room::Dimensions _dimensions;	 ///< The dimensions being edited
+		int _wallColor = 0;				 ///< The wall color being chosen
 		std::shared_ptr<guillaume::entities::View> _page;	 ///< Root column
 		std::array<std::shared_ptr<guillaume::entities::Text>, 3>
 			_values;	///< Width, length and height values

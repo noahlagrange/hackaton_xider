@@ -40,6 +40,8 @@ set_tests_properties(scripting.tour PROPERTIES
 # itself so it needs neither guillaume nor a window.
 add_executable(${APP_NAME}_room_test
     RoomModelTest.cpp
+    ${CMAKE_SOURCE_DIR}/src/room/Blocks.cpp
+    ${CMAKE_SOURCE_DIR}/src/room/WallItems.cpp
     ${CMAKE_SOURCE_DIR}/src/room/RoomModel.cpp
 )
 target_include_directories(${APP_NAME}_room_test PRIVATE
