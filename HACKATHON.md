@@ -101,6 +101,9 @@ L'ancienne démo reste accessible par le bouton « Exemple getting-started ».
 | modèles 3D / images | `assets/` (chargés par chemin relatif) |
 | renommer l'app | `APP_NAME` dans `CMakeLists.txt` |
 
+Débutant en C++ ? Commencer par le
+[tutoriel guillaume](docs/tutoriel-guillaume.md) (views, boutons, mesh).
+
 Exemples de widgets : `GETTING_STARTED_PAGE=1..11 ./build/bin/getting_started`
 (galerie dans `src/scenes/gallery/`).
 
