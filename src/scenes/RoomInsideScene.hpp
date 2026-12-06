@@ -71,7 +71,8 @@ namespace app::scenes
 	 * guillaume places the room in front of the camera like any widget; on
 	 * the first frame, placeAround() moves it around the camera so the
 	 * viewer stands inside, at eye height. On desktop the host then moves
-	 * the camera with the room keys (context().roomControls): A/E turn,
+	 * the camera with the room keys (context().roomControls): A/E turn
+	 * (the room turns around the viewer, see turnRoom()),
 	 * Ctrl/Shift go up and down, I brings the panel in front of the view.
 	 */
 	class RoomInsideScene: public guillaume::Scene
@@ -104,6 +105,20 @@ namespace app::scenes
 		 * @param view The engine's view (the camera).
 		 */
 		void placePanel(const utility::graphic::ViewF &view);
+
+		/**
+		 * @brief Turn the room around the viewer, as if they had turned the
+		 * other way (see context().roomTurn).
+		 * @param eye The camera position.
+		 * @param angle The viewer's turn, in radians, positive to the left.
+		 */
+		void turnRoom(const utility::graphic::PositionF &eye, float angle);
+
+		/**
+		 * @brief Move the room mesh so its centre is at the stored centre,
+		 * turned by the stored angle.
+		 */
+		void placeRoom(void);
 
 		/**
 		 * @brief Build the panel: position, buttons and counts.
@@ -256,6 +271,10 @@ namespace app::scenes
 		void refresh(void);
 
 		bool _placed = false;	 ///< True once placeAround() has run
+		float _centreX = 0.0f;	  ///< Centre of the room, in the world
+		float _centreY = 0.0f;	  ///< Centre of the room, in the world
+		float _centreZ = 0.0f;	  ///< Centre of the room, in the world
+		float _yaw	   = 0.0f;	  ///< Turn of the room around the vertical
 		int _column	 = 0;		 ///< Cursor: first cell from the left wall
 		int _row	 = 0;		 ///< Cursor: first cell from the far wall
 		int _size	 = 2;		 ///< Cursor: side of a cube, in cells

@@ -23,6 +23,7 @@
 #include "scenes/RoomInsideScene.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 #include <guillaume/theme.hpp>
@@ -114,11 +115,17 @@ namespace app::scenes
 		// comes after that, and moves them.
 		context().roomControls	 = true;
 		context().panelRequested = false;
+		context().roomTurn		 = 0.0f;
 		context().onFrame = [this](const utility::graphic::ViewF &view) {
 			if (!_placed) {
 				placeAround(view);
 				_placed = true;
-			} else if (context().panelRequested) {
+			} else if (context().roomTurn != 0.0f) {
+				// A/E and the mouse: the room turns around the viewer.
+				turnRoom(view.getPose().getPosition(), context().roomTurn);
+			}
+			context().roomTurn = 0.0f;
+			if (_placed && context().panelRequested) {
 				// I: the panel comes back in front of the view.
 				placePanel(view);
 			}
@@ -741,71 +748,138 @@ namespace app::scenes
 	void RoomInsideScene::placeAround(const utility::graphic::ViewF &view)
 	{
 		const room::Dimensions dimensions = room::clamp(context().room);
-		const float width  = static_cast<float>(dimensions.widthCentimetres);
 		const float length = static_cast<float>(dimensions.lengthCentimetres);
 		const float height = static_cast<float>(dimensions.heightCentimetres);
 
-		const PoseF camera	   = view.getPose();
-		const auto orientation = camera.getOrientation();
-		const auto forward	   = orientation.getForward();
-		const auto up		   = orientation.getUp();
-		const PositionF eye	   = camera.getPosition();
+		const PoseF camera	= view.getPose();
+		const PositionF eye = camera.getPosition();
+
+		// The room faces where the camera looks, level: only the turn
+		// around the vertical is kept.
+		const auto forward = camera.getOrientation().getForward();
+		_yaw			   = std::abs(forward[0]) + std::abs(forward[2]) > 1e-4f
+						  ? std::atan2(-forward[0], -forward[2])
+						  : 0.0f;
 
 		// Where the viewer stands: centred across, eyes at 1,60 m (lower
 		// under a low ceiling), 50 cm in front of the wall behind them.
 		const float eyeHeight = std::min(160.0f, height - 20.0f);
 		const float behind	  = std::min(50.0f, length / 2.0f);
+		const float ahead	  = length / 2.0f - behind;
+		_centreX			  = eye.x - std::sin(_yaw) * ahead;
+		_centreY			  = eye.y + height / 2.0f - eyeHeight;
+		_centreZ			  = eye.z - std::cos(_yaw) * ahead;
 
-		// The centre of the room, from the eye.
-		PositionF centre = move(eye, up, height / 2.0f - eyeHeight);
-		centre			 = move(centre, forward, length / 2.0f - behind);
+		placeRoom();
+		placePanel(view);
+	}
 
-		// guillaume draws a mesh centred on (pose + width/2, pose - height/2)
-		// and pushed toward the viewer by half its depth + 1: undo both.
+	// Turning the viewer by `angle` is the same as turning the room by
+	// -angle around them. The camera itself never turns: the panel then
+	// always faces it with the orientation guillaume lays out correctly.
+	void RoomInsideScene::turnRoom(const PositionF &eye, float angle)
+	{
+		const float turn = -angle;
+		const float dx	 = _centreX - eye.x;
+		const float dz	 = _centreZ - eye.z;
+		_centreX		 = eye.x + dx * std::cos(turn) + dz * std::sin(turn);
+		_centreZ		 = eye.z - dx * std::sin(turn) + dz * std::cos(turn);
+		_yaw += turn;
+		placeRoom();
+	}
+
+	// guillaume draws a mesh centred on (pose + width/2, pose - height/2),
+	// pushed toward the viewer by half its depth + 1 along its forward
+	// axis, and turned with the pose: find the pose that puts the centre
+	// of the room at (_centreX, _centreY, _centreZ).
+	void RoomInsideScene::placeRoom(void)
+	{
+		const room::Dimensions dimensions = room::clamp(context().room);
 		// Width and depth include the walls on both sides.
 		const float walls = 2.0f * room::kWallThicknessCentimetres;
-		PositionF position(centre.x - (width + walls) / 2.0f,
-						   centre.y + height / 2.0f, centre.z);
-		position = move(position, forward, (length + walls) / 2.0f + 1.0f);
+		const float width =
+			static_cast<float>(dimensions.widthCentimetres) + walls;
+		const float length =
+			static_cast<float>(dimensions.lengthCentimetres) + walls;
+		const float height = static_cast<float>(dimensions.heightCentimetres);
+
+		// The forward axis of a turn of _yaw around the vertical.
+		const float forwardX = -std::sin(_yaw);
+		const float forwardZ = -std::cos(_yaw);
+		const float push	 = length / 2.0f + 1.0f;
 
 		auto &transform =
 			getComponentRegistry().getComponent<components::Transform>(
 				_room->getIdentifier());
 		PoseF pose = transform.getPose();
-		pose.setPosition(position);
-		pose.setOrientation(orientation);
+		pose.setPosition(PositionF(_centreX - width / 2.0f + forwardX * push,
+								   _centreY + height / 2.0f,
+								   _centreZ + forwardZ * push));
+		pose.setOrientation(utility::graphic::OrientationF(
+			0.0f, std::sin(_yaw / 2.0f), 0.0f, std::cos(_yaw / 2.0f)));
 		transform.setPose(pose);
-
-		placePanel(view);
 	}
 
 	// In front of the camera, its bottom just under eye level, before the
-	// far wall when the room is short.
+	// far wall when the room is short. The panel is never turned: guillaume
+	// (the pinned revision) lays out the children of a view along the world
+	// axes, so a turned panel would leave its texts and buttons behind.
 	void RoomInsideScene::placePanel(const utility::graphic::ViewF &view)
 	{
 		const room::Dimensions dimensions = room::clamp(context().room);
-		const float length = static_cast<float>(dimensions.lengthCentimetres);
-		const float behind = std::min(50.0f, length / 2.0f);
 
-		const PoseF camera	   = view.getPose();
-		const auto orientation = camera.getOrientation();
-		const auto forward	   = orientation.getForward();
-		const auto up		   = orientation.getUp();
-		const auto right	   = orientation.getRight();
-		const PositionF eye	   = camera.getPosition();
+		const PoseF camera	= view.getPose();
+		const PositionF eye = camera.getPosition();
 
-		// The panel: in front of the viewer, its bottom just under eye
-		// level so the floor and the blocks stay in sight. Its position is
-		// its top-left corner.
+		// Straight ahead of the viewer, level.
+		const auto forward = camera.getOrientation().getForward();
+		float aheadX	   = forward[0];
+		float aheadZ	   = forward[2];
+		const float level  = std::sqrt(aheadX * aheadX + aheadZ * aheadZ);
+		if (level > 1e-4f) {
+			aheadX /= level;
+			aheadZ /= level;
+		} else {
+			aheadX = 0.0f;
+			aheadZ = -1.0f;
+		}
+
+		// Its position is its top-left corner; it faces -Z, its width along
+		// X and its height along Y.
 		const auto &bound =
 			getComponentRegistry().getComponent<components::Bound>(
 				_panel->getIdentifier());
-		const float distance =
-			std::clamp(length - behind - 30.0f, 30.0f, 250.0f);
-		PositionF corner = move(eye, forward, distance);
-		corner			 = move(corner, right, -bound.getWidth() / 2.0f);
-		corner			 = move(corner, up, bound.getHeight() * 0.9f);
-		_panel->setPose(PoseF(corner, orientation));
+		// 2,50 m away, or closer (down to 1,80 m) when a wall would hide its
+		// middle part:
+		// the centre and the points half-way to its sides must stay 20 cm
+		// inside the walls. The room is turned by _yaw: check in its axes.
+		const float halfWidth  = dimensions.widthCentimetres / 2.0f - 20.0f;
+		const float halfLength = dimensions.lengthCentimetres / 2.0f - 20.0f;
+		const auto inside	   = [&](float worldX, float worldZ) {
+			 const float x = (worldX - _centreX) * std::cos(_yaw)
+				 - (worldZ - _centreZ) * std::sin(_yaw);
+			 const float z = (worldX - _centreX) * std::sin(_yaw)
+				 + (worldZ - _centreZ) * std::cos(_yaw);
+			 return std::abs(x) < halfWidth && std::abs(z) < halfLength;
+		};
+		// The panel's own right is +X (it is never turned).
+		const float side = bound.getWidth() / 4.0f;
+		float distance	 = 250.0f;
+		// Not closer than 1,80 m, so it stays on screen: facing a near
+		// wall, the wall may then hide a part of it.
+		while (distance > 180.0f) {
+			const float x = eye.x + aheadX * distance;
+			const float z = eye.z + aheadZ * distance;
+			if (inside(x, z) && inside(x - side, z) && inside(x + side, z)) {
+				break;
+			}
+			distance -= 5.0f;
+		}
+		const PositionF corner(
+			eye.x + aheadX * distance - bound.getWidth() / 2.0f,
+			eye.y + bound.getHeight() * 0.9f, eye.z + aheadZ * distance);
+		_panel->setPose(
+			PoseF(corner, utility::graphic::OrientationF(0.0f, 0.0f, 0.0f, 1.0f)));
 	}
 
 }	 // namespace app::scenes

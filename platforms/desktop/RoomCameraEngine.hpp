@@ -45,7 +45,9 @@ namespace app::desktop
 	 * viewport controls are off and this class moves the camera:
 	 * - W/S (Z/S on AZERTY), up/down arrows: walk forward and back, level;
 	 * - A/D (Q/D on AZERTY), left/right arrows: step left and right;
-	 * - Q and E (A and E on AZERTY): turn left and right;
+	 * - Q and E (A and E on AZERTY): turn left and right. The camera does
+ *   not turn: the turn is handed to the scene (takeTurn()), which turns
+ *   the room around the viewer, so the UI panel never has to turn;
 	 * - Ctrl and Shift: go up and down;
 	 * - right mouse button held: look around, as with the engine's
 	 *   controls;
@@ -73,6 +75,12 @@ namespace app::desktop
 		 * @return True once per press.
 		 */
 		bool takePanelRequest(void);
+
+		/**
+		 * @brief The viewer's turn (keys and mouse) since the last call.
+		 * @return Radians, positive to the left.
+		 */
+		float takeTurn(void);
 
 		/**
 		 * @brief Poll the events like evan::Engine, and note the keys and
@@ -116,6 +124,7 @@ namespace app::desktop
 		utility::math::Vector2F _lastMouse;	   ///< Last mouse position
 		float _lookYaw	 = 0.0f;	///< Mouse turn not applied yet, radians
 		float _lookPitch = 0.0f;	///< Mouse tilt not applied yet, radians
+		float _turn		 = 0.0f;	///< Turn not taken yet, radians
 	};
 
 }	 // namespace app::desktop

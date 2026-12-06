@@ -119,12 +119,36 @@ namespace app::desktop
 		_lookYaw	   = 0.0f;
 		_lookPitch	   = 0.0f;
 		_panelRequested = false;
+		_turn			= 0.0f;
 		if (enabled) {
 			_savedCapture = shouldCaptureViewportInput();
 			setShouldCaptureViewportInput(false);
+
+			// Start level, facing -Z: the scene turns the room, not the
+			// camera.
+			const utility::graphic::ViewF current = getView();
+			for (std::size_t index = 0;
+				 index < _swapchainContext->getViewCount(); ++index) {
+				const utility::graphic::ViewF view =
+					_swapchainContext->getView(index);
+				_swapchainContext->setView(
+					index,
+					utility::graphic::ViewF(
+						utility::graphic::PoseF(
+							current.getPose().getPosition(),
+							utility::graphic::OrientationF(0.0f, 0.0f, 0.0f,
+														   1.0f)),
+						view.getFieldOfView(), view.getViewportSize(),
+						view.getNearPlane(), view.getFarPlane()));
+			}
 		} else {
 			setShouldCaptureViewportInput(_savedCapture);
 		}
+	}
+
+	float RoomCameraEngine::takeTurn(void)
+	{
+		return std::exchange(_turn, 0.0f);
 	}
 
 	bool RoomCameraEngine::takePanelRequest(void)
@@ -206,7 +230,7 @@ namespace app::desktop
 		}
 	}
 
-	// Turn around the vertical, tilt around the camera's own right, walk
+	// Hand the turn to the scene, tilt around the camera's own right, walk
 	// level, and go up and down along the vertical.
 	void RoomCameraEngine::moveCamera(float seconds)
 	{
@@ -230,7 +254,7 @@ namespace app::desktop
 		const auto &pose					  = current.getPose();
 		const auto &orientation				  = pose.getOrientation();
 		Quat q { orientation.x, orientation.y, orientation.z, orientation.w };
-		q = multiply(aroundAxis({ 0.0f, 1.0f, 0.0f }, turn), q);
+		_turn += turn;
 		q = normalize(multiply(q, aroundAxis({ 1.0f, 0.0f, 0.0f }, tilt)));
 
 		const Vec3 forward = level(rotate(q, { 0.0f, 0.0f, -1.0f }));

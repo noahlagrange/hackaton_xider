@@ -84,6 +84,11 @@ namespace app
 		/// down, I calls the panel).
 		bool roomControls = false;
 
+		/// The viewer's turn since the last frame, in radians, positive to
+		/// the left (A/E keys, mouse), added by the desktop host;
+		/// RoomInsideScene turns the room the other way and clears this.
+		float roomTurn = 0.0f;
+
 		/// Set by the host when the viewer asks for the panel (I key);
 		/// RoomInsideScene puts it in front of the view and clears this.
 		bool panelRequested = false;

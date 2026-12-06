@@ -375,6 +375,7 @@ namespace
 			if (evanEngine->takePanelRequest()) {
 				context.panelRequested = true;
 			}
+			context.roomTurn += evanEngine->takeTurn();
 
 			// The scene that needs the camera (RoomInsideScene) gets it
 			// before the frame is drawn.
