@@ -8,16 +8,19 @@
 #   ./tools/install_android.sh --no-apt    skip the JDK package (no sudo)
 #   ./tools/install_android.sh --bashrc    also set ANDROID_HOME in ~/.bashrc
 #   ./tools/install_android.sh --build     then run ./gradlew assembleDebug
+#                                          and copy the APK to bat.apk
 #
 # ANDROID_HOME=/path picks another SDK folder. CMDLINE_TOOLS=<number> picks
 # another command-line tools release (see the "Command line tools only"
-# section of https://developer.android.com/studio).
+# section of https://developer.android.com/studio). APK_NAME=<name> names
+# the built APK <name>.apk instead of bat.apk.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 repo="$(pwd)"
 
 sdk="${ANDROID_HOME:-$HOME/Android/Sdk}"
+apk_name="${APK_NAME:-bat}"
 tools_release="${CMDLINE_TOOLS:-13114758}"
 apt=1
 bashrc=0
@@ -38,7 +41,7 @@ for arg in "$@"; do
 	--bashrc) bashrc=1 ;;
 	--build) build=1 ;;
 	-h | --help)
-		sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+		sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
 		exit 0
 		;;
 	*)
@@ -121,11 +124,14 @@ if [ "$build" = 1 ]; then
 	step "Building the APK (the first build takes several minutes)"
 	cd "$repo/platforms/android"
 	./gradlew assembleDebug
+	outputs="$repo/platforms/android/app/build/outputs/apk/debug"
+	cp "$outputs/app-debug.apk" "$outputs/$apk_name.apk"
 	echo
-	echo "APK: $repo/platforms/android/app/build/outputs/apk/debug/app-debug.apk"
+	echo "APK: $outputs/$apk_name.apk"
 else
 	echo
 	echo "Build the APK with:"
 	echo "  cd platforms/android && ./gradlew assembleDebug"
 	echo "It will be in platforms/android/app/build/outputs/apk/debug/app-debug.apk"
+	echo "(./tools/install_android.sh --no-apt --build also copies it to $apk_name.apk)"
 fi
