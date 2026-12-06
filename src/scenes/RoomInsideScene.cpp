@@ -101,8 +101,10 @@ namespace app::scenes
 		_room = meshBuilder.makeMesh(
 			nullptr, room::writeModel(dimensions, room::kInsideView, layout),
 			room::kTexturePath);
-		_room->setFitSize(static_cast<float>(std::max(
-			dimensions.widthCentimetres, dimensions.heightCentimetres)));
+		// The walls are thick outside the room, so the model is wider.
+		_room->setFitSize(static_cast<float>(
+			std::max(dimensions.widthCentimetres + 2 * room::kWallThicknessCentimetres,
+					 dimensions.heightCentimetres)));
 
 		// 2. The panel.
 		makePanel();
@@ -239,6 +241,12 @@ namespace app::scenes
 			  makeIconOnly(*this, moveRow, "add", Variant::Outlined,
 						   [this]() {
 							   resizeCursor(1);
+						   }),
+			  // Show or hide the 25 cm grid.
+			  makeIconOnly(*this, moveRow, "grid_off", Variant::Tonal,
+						   [this]() {
+							   context().showGrid = !context().showGrid;
+							   refresh();
 						   }) });
 
 		// Place, undo, clear; then select, delete, end the selection.
@@ -641,7 +649,8 @@ namespace app::scenes
 	std::string RoomInsideScene::wallsText(void) const
 	{
 		return room::describeWallItems(context().wallItems) + "   Murs : "
-			+ room::wallColorName(context().wallColor);
+			+ room::wallColorName(context().wallColor)
+			+ (context().showGrid ? "" : "   Sans quadrillage");
 	}
 
 	// Columns and rows are counted from 1 for people.
@@ -753,9 +762,11 @@ namespace app::scenes
 
 		// guillaume draws a mesh centred on (pose + width/2, pose - height/2)
 		// and pushed toward the viewer by half its depth + 1: undo both.
-		PositionF position(centre.x - width / 2.0f, centre.y + height / 2.0f,
-						   centre.z);
-		position = move(position, forward, length / 2.0f + 1.0f);
+		// Width and depth include the walls on both sides.
+		const float walls = 2.0f * room::kWallThicknessCentimetres;
+		PositionF position(centre.x - (width + walls) / 2.0f,
+						   centre.y + height / 2.0f, centre.z);
+		position = move(position, forward, (length + walls) / 2.0f + 1.0f);
 
 		auto &transform =
 			getComponentRegistry().getComponent<components::Transform>(

@@ -76,6 +76,9 @@ namespace app
 		/// room::wallColorName()).
 		int wallColor = 0;
 
+		/// False when the viewer hid the 25 cm grid (RoomInsideScene).
+		bool showGrid = true;
+
 		/// True while RoomInsideScene is active: the desktop host then moves
 		/// the camera with the room keys (A/E turn, Space/Shift go up and
 		/// down, I calls the panel).
@@ -98,6 +101,7 @@ namespace app
 			layout.blocks	 = blocks;
 			layout.wallItems = wallItems;
 			layout.wallColor = wallColor;
+			layout.grid		 = showGrid;
 			return layout;
 		}
 

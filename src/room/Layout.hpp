@@ -47,6 +47,7 @@ namespace app::room
 		std::optional<WallItem> wallCursor {};	  ///< Wall item about to be
 											   ///< placed
 		int wallColor = 0;	  ///< 0 to kWallColorCount - 1
+		bool grid	  = true;	 ///< False: plain surfaces, no 25 cm grid
 	};
 
 	/**

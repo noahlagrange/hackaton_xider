@@ -130,6 +130,11 @@ namespace app::room
 					 (v.y * std::sin(pitch) + z * std::cos(pitch)) * kFlatten };
 		}
 
+		/// False while buildObj() writes a model without the 25 cm grid:
+		/// writeSurface() then gives every corner the middle of its tile,
+		/// which is the plain fill color. The model is built on one thread.
+		bool gGrid = true;
+
 		/// A texture coordinate inside a tile, half a pixel away from its
 		/// edges so filtering does not pick up the next tile.
 		double inset(double fraction)
@@ -181,10 +186,12 @@ namespace app::room
 						const Vec3 p = rotate(origin + alongU * (u / 100.0)
 												  + alongV * (v / 100.0),
 											  view);
-						const double fu =
-							double(u - u0) / kCellCentimetres;
-						const double fv =
-							double(v - v0) / kCellCentimetres;
+						const double fu = gGrid
+							? double(u - u0) / kCellCentimetres
+							: 0.5;
+						const double fv = gGrid
+							? double(v - v0) / kCellCentimetres
+							: 0.5;
 						out << "v " << p.x << ' ' << p.y << ' ' << p.z
 							<< "\nvt " << (tile + inset(fu)) / kTileCount
 							<< ' ' << inset(fv) << '\n';
@@ -537,22 +544,26 @@ namespace app::room
 		std::vector<WallPart> wallPartsOf(WallKind kind)
 		{
 			switch (kind) {
+				// Doors and windows sit in their hole, through the wall:
+				// their frame goes from the outer face (d = -10) to a little
+				// inside the room, and lines the sides of the hole.
 				case WallKind::Door:	// 75 x 200 cm
 					return {
-						{ 0, 0, 0, 5, 200, 10, kWoodTile },		  // jambs
-						{ 70, 0, 0, 75, 200, 10, kWoodTile },
-						{ 5, 195, 0, 70, 200, 10, kWoodTile },	  // lintel
-						{ 5, 0, 3, 70, 195, 7, kWoodTile },		  // leaf
-						{ 58, 95, 7, 63, 102, 12, kPotTile },	  // handle
+						{ 0, 0, -10, 5, 200, 2, kWoodTile },	  // jambs
+						{ 70, 0, -10, 75, 200, 2, kWoodTile },
+						{ 5, 195, -10, 70, 200, 2, kWoodTile },	  // lintel
+						{ 5, 0, -7, 70, 195, -3, kWoodTile },	  // leaf
+						{ 58, 95, -3, 63, 102, 2, kPotTile },	  // handle
+						{ 58, 95, -10, 63, 102, -7, kPotTile },	  // outside
 					};
 				case WallKind::Window:	  // 100 x 100 cm
 					return {
-						{ 0, 0, 0, 100, 6, 14, kWoodTile },		 // sill
-						{ 0, 94, 0, 100, 100, 8, kWoodTile },	 // head
-						{ 0, 6, 0, 6, 94, 8, kWoodTile },		 // sides
-						{ 94, 6, 0, 100, 94, 8, kWoodTile },
-						{ 48, 6, 1, 52, 94, 7, kWoodTile },		 // mullion
-						{ 6, 6, 3, 94, 94, 4, kGlassTile },		 // glass
+						{ 0, 0, -10, 100, 6, 6, kWoodTile },	  // sill
+						{ 0, 94, -10, 100, 100, 1, kWoodTile },	  // head
+						{ 0, 6, -10, 6, 94, 1, kWoodTile },		  // sides
+						{ 94, 6, -10, 100, 94, 1, kWoodTile },
+						{ 48, 6, -6, 52, 94, -2, kWoodTile },	  // mullion
+						{ 6, 6, -4.5, 94, 94, -3.5, kGlassTile },	 // glass
 					};
 				case WallKind::Shelf:	 // 100 cm, in a 25 cm band
 					return {
@@ -707,6 +718,18 @@ namespace app::room
 						 const Layout &layout, ModelStats *stats)
 	{
 		const int wallColor = layout.wallColor;
+
+		// Without the grid while this model is written.
+		struct GridGuard {
+			explicit GridGuard(bool grid)
+			{
+				gGrid = grid;
+			}
+			~GridGuard(void)
+			{
+				gGrid = true;
+			}
+		} gridGuard(layout.grid);
 		const Dimensions room = clamp(requested);
 		const int width		  = room.widthCentimetres;
 		const int length	  = room.lengthCentimetres;
@@ -785,6 +808,17 @@ namespace app::room
 											  height, wall.tile, inHole);
 			++counted.wallsDrawn;
 
+			// The thickness: the outer face, with the same holes, and the
+			// top.
+			const double thickness = kWallThicknessCentimetres / 100.0;
+			counted.wallEdgeCells += writeSurface(
+				out, corners, view, wall.origin + wall.outward * thickness,
+				wall.along, wall.length, y, height, wall.tile, inHole);
+			counted.wallEdgeCells += writeSurface(
+				out, corners, view, wall.origin + y * (height / 100.0),
+				wall.along, wall.length, wall.outward,
+				kWallThicknessCentimetres, wall.tile);
+
 			const Vec3 inward = wall.outward * -1.0;
 			for (const auto &[item, cursor]: wallItems) {
 				if (item.wall == wall.index) {
@@ -792,6 +826,47 @@ namespace app::room
 						writeWallItem(out, corners, view, wall.origin,
 									  wall.along, inward, item, cursor);
 				}
+			}
+		}
+
+		// The corners of the walls: a post as thick as the walls, where a
+		// wall that is drawn ends.
+		{
+			const double t = kWallThicknessCentimetres / 100.0;
+			const bool drawn[4] = {
+				view == kInsideView || rotate({ 0, 0, -1 }, view).z <= 1e-6,
+				view == kInsideView || rotate({ 1, 0, 0 }, view).z <= 1e-6,
+				view == kInsideView || rotate({ 0, 0, 1 }, view).z <= 1e-6,
+				view == kInsideView || rotate({ -1, 0, 0 }, view).z <= 1e-6,
+			};
+			// Corner, then the two walls (as in room/WallItems.hpp) that
+			// meet there.
+			const struct {
+				Vec3 low;
+				int first, second;
+			} posts[] = {
+				{ { -w - t, 0, -l - t }, 0, 3 },
+				{ { w, 0, -l - t }, 0, 1 },
+				{ { w, 0, l }, 2, 1 },
+				{ { -w - t, 0, l }, 2, 3 },
+			};
+			for (const auto &post: posts) {
+				if (!drawn[post.first] && !drawn[post.second]) {
+					continue;
+				}
+				const int tile = wallTile(wallColor, true);
+				const int side = kWallThicknessCentimetres;
+				const Vec3 h   = y * (height / 100.0);
+				for (const Vec3 &start: { post.low, post.low + z * t }) {
+					counted.wallEdgeCells += writeSurface(
+						out, corners, view, start, x, side, y, height, tile);
+				}
+				for (const Vec3 &start: { post.low, post.low + x * t }) {
+					counted.wallEdgeCells += writeSurface(
+						out, corners, view, start, z, side, y, height, tile);
+				}
+				counted.wallEdgeCells += writeSurface(
+					out, corners, view, post.low + h, x, side, z, side, tile);
 			}
 		}
 

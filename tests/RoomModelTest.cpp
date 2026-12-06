@@ -32,6 +32,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <algorithm>
+#include <cmath>
 
 #include "room/Blocks.hpp"
 #include "room/Layout.hpp"
@@ -114,8 +116,8 @@ int main(void)
 		expect(stats.wallCells == 16 * 10 + 20 * 10,
 			   "one width wall and one length wall");
 
-		const std::size_t cells =
-			stats.floorCells + stats.wallCells + stats.blockCells;
+		const std::size_t cells = stats.floorCells + stats.wallCells
+			+ stats.wallEdgeCells + stats.blockCells;
 		expect(countLines(obj, "v") == cells * 4, "four corners per cell");
 		expect(countLines(obj, "vt") == cells * 4,
 			   "one texture coordinate per corner");
@@ -177,7 +179,8 @@ int main(void)
 					 Layout { .blocks = blocks, .cursor = cursor }, &stats);
 		expect(stats.blockCells == 6 * 4 + 6 * 9, "block and cursor faces");
 		expect(countLines(obj, "f")
-				   == (stats.floorCells + stats.wallCells + stats.blockCells)
+				   == (stats.floorCells + stats.wallCells + stats.wallEdgeCells
+					+ stats.blockCells)
 					   * 2,
 			   "two triangles per cell, blocks included");
 		expect(obj != buildObj(room, kInsideView), "blocks change the model");
@@ -222,7 +225,7 @@ int main(void)
 			expect(stats.blockCells > 0, "furniture is drawn");
 			expect(countLines(obj, "f")
 					   == (stats.floorCells + stats.wallCells
-						   + stats.blockCells)
+						   + stats.wallEdgeCells + stats.blockCells)
 						   * 2,
 				   "two triangles per quad");
 			// The flower pot and a column are the same seen from every
@@ -307,7 +310,8 @@ int main(void)
 		expect(stats.blockCells == 2 * 80 + 2 * 8 + 2 * 10,
 			   "a partition is cut into cells");
 		expect(countLines(obj, "f")
-				   == (stats.floorCells + stats.wallCells + stats.blockCells)
+				   == (stats.floorCells + stats.wallCells + stats.wallEdgeCells
+					+ stats.blockCells)
 					   * 2,
 			   "two triangles per quad, partition included");
 	}
@@ -344,11 +348,13 @@ int main(void)
 			room, kInsideView, Layout { .wallItems = items }, &stats);
 		expect(stats.wallCells == plain.wallCells - 3 * 8 - 4 * 4,
 			   "doors and windows cut holes in the walls");
-		expect(stats.wallItemQuads == 6 * (5 + 6 + 3),
+		expect(stats.wallEdgeCells == plain.wallEdgeCells - 3 * 8 - 4 * 4,
+			   "and through them: the outer faces have the same holes");
+		expect(stats.wallItemQuads == 6 * (6 + 6 + 3),
 			   "every part of the items is drawn");
 		expect(countLines(obj, "f")
 				   == (stats.floorCells + stats.wallCells
-					   + stats.wallItemQuads)
+					   + stats.wallEdgeCells + stats.wallItemQuads)
 					   * 2,
 			   "two triangles per quad, wall items included");
 		expect(describeWallItems(items) == "1 porte, 1 fenêtre, 1 étagère",
@@ -359,6 +365,48 @@ int main(void)
 		buildObj(room, 0, Layout { .wallItems = items }, &outside);
 		expect(outside.wallItemQuads < stats.wallItemQuads,
 			   "items on hidden walls are not drawn");
+	}
+
+	// Walls are 10 cm thick, outside the room: the model is 20 cm wider
+	// and longer, whatever is placed. Without the grid, the geometry stays
+	// and every corner uses the middle of its tile.
+	{
+		const std::string obj = buildObj(room, kInsideView, Layout {});
+		double minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+		std::istringstream lines(obj);
+		std::string line;
+		while (std::getline(lines, line)) {
+			if (line.rfind("v ", 0) == 0) {
+				std::istringstream values(line.substr(2));
+				double vx = 0, vy = 0, vz = 0;
+				values >> vx >> vy >> vz;
+				minX = std::min(minX, vx);
+				maxX = std::max(maxX, vx);
+				minZ = std::min(minZ, vz);
+				maxZ = std::max(maxZ, vz);
+			}
+		}
+		expect(std::abs(maxX - minX - 4.2) < 1e-6
+				   && std::abs(maxZ - minZ - 5.2) < 1e-6,
+			   "the walls add 10 cm on every side");
+
+		const std::vector<WallItem> door { { WallKind::Door, 0, 2, 0 } };
+		const std::string withDoor =
+			buildObj(room, kInsideView, Layout { .wallItems = door });
+		expect(withDoor.find("v ") != std::string::npos, "door model");
+
+		Layout plainLayout;
+		plainLayout.grid = false;
+		ModelStats gridStats;
+		ModelStats plainStats;
+		const std::string gridded =
+			buildObj(room, kInsideView, Layout {}, &gridStats);
+		const std::string plain =
+			buildObj(room, kInsideView, plainLayout, &plainStats);
+		expect(plain != gridded, "without the grid the model changes");
+		expect(countLines(plain, "v") == countLines(gridded, "v")
+				   && plainStats.wallCells == gridStats.wallCells,
+			   "without the grid the geometry stays");
 	}
 
 	if (failures == 0) {

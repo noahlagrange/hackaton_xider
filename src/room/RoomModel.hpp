@@ -55,6 +55,10 @@ namespace app::room
 
 	/// Smallest and largest height, in centimetres.
 	inline constexpr int kMinHeightCentimetres = 100;
+
+	/// Thickness of the walls, outside the room: the dimensions are those
+	/// of the inside, and the model is this much wider on every side.
+	inline constexpr int kWallThicknessCentimetres = 10;
 	inline constexpr int kMaxHeightCentimetres = 500;
 
 	/// Number of view directions: the model turns by 90° per view.
@@ -93,6 +97,9 @@ namespace app::room
 									   ///< and cursor
 		std::size_t wallItemQuads = 0;	  ///< Quads of the doors, windows
 										  ///< and shelves
+		std::size_t wallEdgeCells = 0;	  ///< Cells of the outer faces, the
+										  ///< tops and the corners of the
+										  ///< walls
 	};
 
 
