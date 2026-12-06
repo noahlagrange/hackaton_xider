@@ -46,7 +46,7 @@ namespace app::desktop
 	 * - W/S (Z/S on AZERTY), up/down arrows: walk forward and back, level;
 	 * - A/D (Q/D on AZERTY), left/right arrows: step left and right;
 	 * - Q and E (A and E on AZERTY): turn left and right;
-	 * - Space and Shift: go up and down;
+	 * - Ctrl and Shift: go up and down;
 	 * - right mouse button held: look around, as with the engine's
 	 *   controls;
 	 * - I: asks for the panel, see takePanelRequest().

@@ -72,7 +72,7 @@ namespace app::scenes
 	 * the first frame, placeAround() moves it around the camera so the
 	 * viewer stands inside, at eye height. On desktop the host then moves
 	 * the camera with the room keys (context().roomControls): A/E turn,
-	 * Space/Shift go up and down, I brings the panel in front of the view.
+	 * Ctrl/Shift go up and down, I brings the panel in front of the view.
 	 */
 	class RoomInsideScene: public guillaume::Scene
 	{

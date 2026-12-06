@@ -248,7 +248,7 @@ namespace app::desktop
 		if (isHeld(KeyCode::A) || isHeld(KeyCode::Left)) {
 			step(right, -1.0f);
 		}
-		if (isHeld(KeyCode::Space)) {
+		if (isHeld(KeyCode::LeftControl) || isHeld(KeyCode::RightControl)) {
 			step(up, 1.0f);
 		}
 		if (isHeld(KeyCode::LeftShift) || isHeld(KeyCode::RightShift)) {

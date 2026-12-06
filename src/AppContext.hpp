@@ -80,7 +80,7 @@ namespace app
 		bool showGrid = true;
 
 		/// True while RoomInsideScene is active: the desktop host then moves
-		/// the camera with the room keys (A/E turn, Space/Shift go up and
+		/// the camera with the room keys (A/E turn, Ctrl/Shift go up and
 		/// down, I calls the panel).
 		bool roomControls = false;
 

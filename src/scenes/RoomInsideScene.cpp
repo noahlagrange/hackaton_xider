@@ -302,7 +302,7 @@ namespace app::scenes
 		// The keys of the desktop host (see context().roomControls).
 		auto keys = makeText(*this, _panel,
 							 "Clavier : Z/Q/S/D marcher   A/E tourner   "
-							 "Espace/Maj monter/descendre   I panneau",
+							 "Ctrl/Maj monter/descendre   I panneau",
 							 theme::TypeRole::BodySmall,
 							 SchemeColorRole::OnSurfaceVariant);
 

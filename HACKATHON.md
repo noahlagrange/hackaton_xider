@@ -83,7 +83,7 @@ preset `siblings` : il compilerait contre les dossiers voisins
    empilables, des meubles, des cloisons et des colonnes (du sol au
    plafond). La 2ᵉ ligne d'icônes pose des portes, fenêtres et étagères sur
    les murs (flèches : le long du mur et en hauteur ; ⇄ : mur suivant).
-   Clavier (desktop, AZERTY) : Z/Q/S/D marcher, A/E tourner, Espace/Maj
+   Clavier (desktop, AZERTY) : Z/Q/S/D marcher, A/E tourner, Ctrl/Maj
    monter/descendre, clic droit maintenu pour regarder, I ramène le panneau
    devant la vue.
 3. `RoomScene` : vue d'ensemble avec les blocs, « Tourner la vue » (4 vues).
